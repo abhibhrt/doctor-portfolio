@@ -1,0 +1,11 @@
+{
+    "name": "Dr. Jane Doe | Sample Physician Portfolio",
+    "short_name": "Sample Physician",
+    "description": "Fictional sample physician portfolio. Placeholder content only.",
+    "start_url": "/",
+    "display": "standalone",
+    "orientation": "portrait",
+    "background_color": "#ffffff",
+    "theme_color": "#0066cc",
+    "icons": []
+}
