@@ -2,15 +2,13 @@ import {
     bookAppointment,
     getAllAppointments
 } from '@/app/api/controllers/appointment.controller';
-import dbConnect from '../../lib/db.connect';
+import requireAdmin from '@/app/api/middlewares/auth.middleware';
+import { withDatabase } from '@/app/api/lib/with-database';
 
+export const POST = withDatabase((request) => bookAppointment(request));
 
-export async function POST(req) {
-    await dbConnect();
-    return bookAppointment(req);
-}
-
-export async function GET() {
-    await dbConnect();
-    return getAllAppointments();
+export async function GET(request) {
+    const response = requireAdmin(request);
+    if (response) return response;
+    return withDatabase(() => getAllAppointments())();
 }

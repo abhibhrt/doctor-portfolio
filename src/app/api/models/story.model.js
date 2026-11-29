@@ -36,4 +36,6 @@ const storySchema = new mongoose.Schema(
 
 storySchema.index({ expireAt: 1 }, { expireAfterSeconds: 0 });
 
-export default mongoose.model('story', storySchema);
+const Story = mongoose.models.story || mongoose.model('story', storySchema);
+
+export default Story;

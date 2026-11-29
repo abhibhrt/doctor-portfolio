@@ -2,14 +2,13 @@ import {
     uploadPhoto,
     getAllPhotos
 } from '@/app/api/controllers/gallery.controller';
-import dbConnect from '../../lib/db.connect';
+import requireAdmin from '@/app/api/middlewares/auth.middleware';
+import { withDatabase } from '@/app/api/lib/with-database';
 
-export async function POST(req) {
-    await dbConnect();
-    return uploadPhoto(req);
+export async function POST(request) {
+    const response = requireAdmin(request);
+    if (response) return response;
+    return withDatabase(() => uploadPhoto(request))();
 }
 
-export async function GET() {
-    await dbConnect();
-    return getAllPhotos();
-}
+export const GET = withDatabase(() => getAllPhotos());

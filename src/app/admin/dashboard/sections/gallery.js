@@ -67,9 +67,9 @@ export default function Gallery() {
         setUploading(true);
         try {
             const res = await axios.post('/api/routes/gallery', form, {
-                headers: { ...getAuthHeaders(), 'Content-Type': 'multipart/form-data' },
+                headers: { ...getAuthHeaders() },
             });
-            setPhotos((prev) => [res.data, ...prev]);
+            setPhotos((prev) => [res.data.data, ...prev]);
             resetForm();
             showAlert('Asset indexed successfully', 'success');
         } catch (err) {

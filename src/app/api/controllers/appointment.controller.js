@@ -1,20 +1,23 @@
 import { NextResponse } from 'next/server';
 import Appointment from '../models/appointment.model';
+import { appointmentValidation } from '../validators/appointment.validation';
+import { validateRequestBody } from '../middlewares/validator.middleware';
 
 /**
  * POST → Book Appointment
  */
 export async function bookAppointment(req) {
     try {
-        const { name, phone, email, date, type, message } = await req.json();
+        const { data, response } = await validateRequestBody(req, appointmentValidation);
+        if (response) return response;
 
+        const { name, phone, email, date, type } = data;
         const appointmentDate = new Date(date);
+        appointmentDate.setUTCHours(0, 0, 0, 0);
 
         const startOfDay = new Date(appointmentDate);
-        startOfDay.setHours(0, 0, 0, 0);
-
         const endOfDay = new Date(appointmentDate);
-        endOfDay.setHours(23, 59, 59, 999);
+        endOfDay.setUTCHours(23, 59, 59, 999);
 
         const existing = await Appointment.findOne({
             email,
@@ -25,32 +28,30 @@ export async function bookAppointment(req) {
             return NextResponse.json(
                 {
                     success: false,
-                    message: 'you can only book one appointment per day'
+                    message: 'Only one demo appointment can be submitted per email each day'
                 },
                 { status: 429 }
             );
         }
 
-        const appt = await Appointment.create({
+        await Appointment.create({
             name,
             phone,
             email,
             date: appointmentDate,
-            type,
-            message
+            type
         });
 
         return NextResponse.json(
             {
                 success: true,
-                message: 'appointment booked',
-                appointment: appt
+                message: 'Demo appointment submitted successfully'
             },
             { status: 201 }
         );
 
-    } catch (err) {
-        console.error('book appointment error:', err.message);
+    } catch (error) {
+        console.error('book appointment error:', error);
         return NextResponse.json(
             { success: false, message: 'internal server error' },
             { status: 500 }
@@ -73,8 +74,8 @@ export async function getAllAppointments() {
             { status: 200 }
         );
 
-    } catch (err) {
-        console.error('get appointments error:', err.message);
+    } catch (error) {
+        console.error('get appointments error:', error);
         return NextResponse.json(
             { success: false, message: 'internal server error' },
             { status: 500 }

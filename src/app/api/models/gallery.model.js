@@ -29,4 +29,6 @@ const gallerySchema = new mongoose.Schema(
     { timestamps: true }
 );
 
-export default mongoose.model('gallery', gallerySchema);
+const Gallery = mongoose.models.gallery || mongoose.model('gallery', gallerySchema);
+
+export default Gallery;

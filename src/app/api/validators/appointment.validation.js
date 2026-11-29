@@ -3,19 +3,22 @@ import { z } from 'zod';
 export const appointmentValidation = z.object({
     name: z
         .string()
+        .trim()
         .min(2, 'name must be at least 2 characters')
-        .max(100, 'name must be less than 100 characters')
-        .trim(),
+        .max(100, 'name must be less than 100 characters'),
     phone: z
         .string()
-        .regex(/^\+?[1-9]\d{1,14}$/, 'please provide a valid phone number')
-        .trim(),
-    email: z.string().email('please provide a valid email address').trim(),
+        .trim()
+        .regex(/^\+?[1-9]\d{1,14}$/, 'please provide a valid phone number'),
+    email: z.string().trim().email('please provide a valid email address').toLowerCase(),
     date: z.coerce
         .date()
-        .refine(d => d >= new Date(new Date().setHours(0, 0, 0, 0)), {
+        .refine(d => {
+            const today = new Date();
+            today.setUTCHours(0, 0, 0, 0);
+            return d >= today;
+        }, {
             message: 'appointment date must be today or in the future'
         }),
-    type: z.enum(['consultation', 'preventive-health', 'routine-checkup', 'follow-up']),
-    message: z.string().max(500, 'message too long').optional()
+    type: z.enum(['consultation', 'preventive-health', 'routine-checkup', 'follow-up'])
 });

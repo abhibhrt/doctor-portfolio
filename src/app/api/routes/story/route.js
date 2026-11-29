@@ -2,14 +2,13 @@ import {
     uploadStory,
     getAllStories
 } from '@/app/api/controllers/story.controller';
-import dbConnect from '../../lib/db.connect';
+import requireAdmin from '@/app/api/middlewares/auth.middleware';
+import { withDatabase } from '@/app/api/lib/with-database';
 
-export async function POST(req) {
-    await dbConnect();
-    return uploadStory(req);
+export async function POST(request) {
+    const response = requireAdmin(request);
+    if (response) return response;
+    return withDatabase(() => uploadStory(request))();
 }
 
-export async function GET() {
-    await dbConnect();
-    return getAllStories();
-}
+export const GET = withDatabase(() => getAllStories());

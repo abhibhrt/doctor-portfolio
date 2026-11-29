@@ -1,23 +1,57 @@
-import jwt from 'jsonwebtoken';
+import 'server-only'
+import jwt from 'jsonwebtoken'
+import { NextResponse } from 'next/server'
 
-const adminAccess = (req, res, next) => {
-    try {
-        const authHeader = req.headers.authorization;
-        if (!authHeader) return res.status(401).json({ success: false, message: 'authorization required' });
-
-        const token = authHeader.split(' ')[1];
-        if (!token) return res.status(401).json({ success: false, message: 'invalid token format' });
-
-        const decoded = jwt.verify(token, process.env.JWT_SECRET);
-        if (!decoded || decoded.role !== 'admin')
-            return res.status(403).json({ success: false, message: 'forbidden' });
-
-        req.admin = decoded; 
-        next();
-    } catch (err) {
-        console.error('admin access error', err.message);
-        return res.status(401).json({ success: false, message: 'invalid or expired token' });
+export function verifyAdminRequest(request) {
+  const secret = process.env.JWT_SECRET
+  if (!secret) {
+    console.error('JWT_SECRET is not configured')
+    return {
+      admin: null,
+      response: NextResponse.json(
+        { success: false, message: 'Authentication is unavailable' },
+        { status: 503 }
+      ),
     }
-};
+  }
 
-export default adminAccess;
+  const authorization = request.headers.get('authorization')
+  const [scheme, token] = authorization?.split(' ') || []
+
+  if (scheme !== 'Bearer' || !token) {
+    return {
+      admin: null,
+      response: NextResponse.json(
+        { success: false, message: 'Authorization required' },
+        { status: 401 }
+      ),
+    }
+  }
+
+  try {
+    const decoded = jwt.verify(token, secret, { algorithms: ['HS256'] })
+    if (typeof decoded === 'string' || decoded.role !== 'admin') {
+      return {
+        admin: null,
+        response: NextResponse.json(
+          { success: false, message: 'Forbidden' },
+          { status: 403 }
+        ),
+      }
+    }
+
+    return { admin: decoded, response: null }
+  } catch {
+    return {
+      admin: null,
+      response: NextResponse.json(
+        { success: false, message: 'Invalid or expired token' },
+        { status: 401 }
+      ),
+    }
+  }
+}
+
+export default function requireAdmin(request) {
+  return verifyAdminRequest(request).response
+}

@@ -1,49 +1,50 @@
 import { NextResponse } from 'next/server';
-import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
 import Admin from '../models/admin.model';
-import dbConnect from '@/app/api/lib/db.connect';
+import { adminValidation, passwordUpdateValidation } from '../validators/admin.validation';
+import { validateRequestBody } from '../middlewares/validator.middleware';
 
 /**
  * POST → Admin Login
  */
 export async function loginAdmin(req) {
     try {
-        await dbConnect();
+        const { data, response } = await validateRequestBody(req, adminValidation);
+        if (response) return response;
 
-        const { username, password } = await req.json();
-
-        if (!username || !password) {
-            return NextResponse.json(
-                { success: false, message: 'username and password required' },
-                { status: 400 }
-            );
-        }
-
-        const admin = await Admin.findOne({ username });
+        const admin = await Admin.findOne({ username: data.username });
         if (!admin) {
             return NextResponse.json(
-                { success: false, message: 'admin not found' },
-                { status: 404 }
+                { success: false, message: 'Invalid username or password' },
+                { status: 401 }
             );
         }
 
-        const valid = await admin.verifyPassword(password);
+        const valid = await admin.verifyPassword(data.password);
         if (!valid) {
             return NextResponse.json(
-                { success: false, message: 'wrong password' },
+                { success: false, message: 'Invalid username or password' },
                 { status: 401 }
+            );
+        }
+
+        const secret = process.env.JWT_SECRET;
+        if (!secret) {
+            console.error('JWT_SECRET is not configured');
+            return NextResponse.json(
+                { success: false, message: 'Authentication is unavailable' },
+                { status: 503 }
             );
         }
 
         const token = jwt.sign(
             {
-                id: admin._id,
+                id: admin._id.toString(),
                 username: admin.username,
                 role: admin.role
             },
-            process.env.NEXT_PUBLIC_JWT_SECRET,
-            { expiresIn: '7d' }
+            secret,
+            { expiresIn: '1h', algorithm: 'HS256' }
         );
 
         return NextResponse.json(
@@ -55,8 +56,8 @@ export async function loginAdmin(req) {
             { status: 200 }
         );
 
-    } catch (err) {
-        console.error('login error:', err.message);
+    } catch (error) {
+        console.error('login error:', error);
         return NextResponse.json(
             { success: false, message: 'internal server error' },
             { status: 500 }
@@ -67,28 +68,20 @@ export async function loginAdmin(req) {
 /**
  * PUT → Update Admin Password
  */
-export async function updateAdminPassword(req) {
+export async function updateAdminPassword(req, authenticatedAdmin) {
     try {
-        await dbConnect();
+        const { data, response } = await validateRequestBody(req, passwordUpdateValidation);
+        if (response) return response;
 
-        const { username, oldPassword, newPassword } = await req.json();
-
-        if (!username || !oldPassword || !newPassword) {
-            return NextResponse.json(
-                { success: false, message: 'invalid request' },
-                { status: 400 }
-            );
-        }
-
-        const admin = await Admin.findOne({ username });
+        const admin = await Admin.findById(authenticatedAdmin.id);
         if (!admin) {
             return NextResponse.json(
-                { success: false, message: 'admin not found' },
-                { status: 404 }
+                { success: false, message: 'Admin account not found' },
+                { status: 401 }
             );
         }
 
-        const valid = await admin.verifyPassword(oldPassword);
+        const valid = await admin.verifyPassword(data.oldPassword);
         if (!valid) {
             return NextResponse.json(
                 { success: false, message: 'invalid credentials' },
@@ -96,8 +89,7 @@ export async function updateAdminPassword(req) {
             );
         }
 
-        const salt = await bcrypt.genSalt(10);
-        admin.password = await bcrypt.hash(newPassword, salt);
+        admin.password = data.newPassword;
         await admin.save();
 
         return NextResponse.json(
@@ -105,8 +97,8 @@ export async function updateAdminPassword(req) {
             { status: 200 }
         );
 
-    } catch (err) {
-        console.error('update password error:', err.message);
+    } catch (error) {
+        console.error('update password error:', error);
         return NextResponse.json(
             { success: false, message: 'internal server error' },
             { status: 500 }

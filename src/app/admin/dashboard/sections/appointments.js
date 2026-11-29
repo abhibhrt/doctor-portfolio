@@ -13,7 +13,13 @@ export default function Appointments() {
     setMounted(true);
     const fetchAppointments = async () => {
       try {
-        const res = await axios.get('/api/routes/appointment');
+        const stored = localStorage.getItem('admin');
+        const token = stored ? JSON.parse(stored)?.token : null;
+        if (!token) throw new Error('Admin authentication is required');
+
+        const res = await axios.get('/api/routes/appointment', {
+          headers: { Authorization: `Bearer ${token}` },
+        });
         const data = res.data?.data || [];
 
         const grouped = data.reduce((acc, appt) => {

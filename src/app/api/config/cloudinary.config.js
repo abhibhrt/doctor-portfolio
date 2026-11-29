@@ -1,16 +1,25 @@
+import 'server-only';
 import { v2 as cloudinary } from 'cloudinary';
 import streamifier from 'streamifier';
 
-/**
- * Cloudinary configuration
- * Loaded automatically from Next.js env system
- */
-cloudinary.config({
-  cloud_name: process.env.NEXT_PUBLIC_CLOUDINARY_CLOUD_NAME,
-  api_key: process.env.NEXT_PUBLIC_CLOUDINARY_API_KEY,
-  api_secret: process.env.NEXT_PUBLIC_CLOUDINARY_API_SECRET,
-  secure: true
-});
+let configured = false;
+
+function configureCloudinary() {
+  if (configured) return;
+
+  const { CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET } = process.env;
+  if (!CLOUDINARY_CLOUD_NAME || !CLOUDINARY_API_KEY || !CLOUDINARY_API_SECRET) {
+    throw new Error('Cloudinary server credentials are not configured');
+  }
+
+  cloudinary.config({
+    cloud_name: CLOUDINARY_CLOUD_NAME,
+    api_key: CLOUDINARY_API_KEY,
+    api_secret: CLOUDINARY_API_SECRET,
+    secure: true
+  });
+  configured = true;
+}
 
 /**
  * Upload buffer to Cloudinary
@@ -20,6 +29,7 @@ cloudinary.config({
 export const uploadBufferToCloudinary = (buffer, options = {}) => {
   return new Promise((resolve, reject) => {
     try {
+      configureCloudinary();
       const uploadStream = cloudinary.uploader.upload_stream(
         {
           resource_type: 'auto',
@@ -32,7 +42,8 @@ export const uploadBufferToCloudinary = (buffer, options = {}) => {
         }
       );
 
-      streamifier.createReadStream(buffer).pipe(uploadStream);
+      uploadStream.on('error', reject);
+      streamifier.createReadStream(buffer).on('error', reject).pipe(uploadStream);
 
     } catch (err) {
       reject(err);
@@ -53,6 +64,7 @@ export const deleteFromCloudinary = async (
     throw new Error('public id is required');
   }
 
+  configureCloudinary();
   return cloudinary.uploader.destroy(publicId, {
     resource_type: resourceType
   });

@@ -64,7 +64,6 @@ export default function Story() {
 
       const res = await axios.post('/api/routes/story', formData, {
         headers: {
-          'Content-Type': 'multipart/form-data',
           Authorization: `Bearer ${token}`,
         },
       });
@@ -122,7 +121,7 @@ export default function Story() {
                 <FiCamera className="text-3xl text-slate-900" />
               </div>
               <p className="mt-6 text-[11px] font-black uppercase tracking-widest text-slate-900">Upload Clinical Update</p>
-              <p className="text-[10px] font-bold text-slate-400 uppercase mt-2 tracking-widest">Max File Size: 50MB</p>
+              <p className="text-[10px] font-bold text-slate-400 uppercase mt-2 tracking-widest">Max File Size: 20MB</p>
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 gap-8">

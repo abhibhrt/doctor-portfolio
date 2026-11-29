@@ -15,13 +15,18 @@ const appointmentSchema = new mongoose.Schema(
     email: {
       type: String,
       required: true,
-      trim: true
+      trim: true,
+      lowercase: true
     },
     date: {
       type: Date,
       required: true,
       validate: {
-        validator: value => value >= new Date().setHours(0, 0, 0, 0),
+        validator: value => {
+          const today = new Date();
+          today.setUTCHours(0, 0, 0, 0);
+          return value >= today;
+        },
         message: 'appointment date must be today or in the future'
       }
     },
@@ -38,4 +43,7 @@ const appointmentSchema = new mongoose.Schema(
   { timestamps: true }
 );
 
-export default mongoose.model('appointment', appointmentSchema);
+const Appointment =
+  mongoose.models.appointment || mongoose.model('appointment', appointmentSchema);
+
+export default Appointment;
